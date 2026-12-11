@@ -1,0 +1,34 @@
+name: Reading summary checks
+on:
+  push:
+    branches:
+      - main
+      - 'agentrelay/**'
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Baseline regression
+        run: python -m unittest -v test_baseline
+      - name: Independent changed-component contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse --verify origin/main
+          changed=$(git diff --name-only origin/main HEAD)
+          if printf '%s\n' "$changed" | grep -Eq '^(labels\.py|report\.py)$'; then
+            python -m unittest -v acceptance_checks.LabelContract
+          fi
+          if printf '%s\n' "$changed" | grep -Eq '^(readings\.py|report\.py)$'; then
+            python -m unittest -v acceptance_checks.ReadingContract
+          fi
+          printf 'Changed paths:\n%s\n' "$changed"
