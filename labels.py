@@ -1,3 +1,3 @@
 """Normalize a display label."""
 def normalize_label(label: str) -> str:
-    return label.strip().lower()
+    return " ".join(label.split()).lower()
